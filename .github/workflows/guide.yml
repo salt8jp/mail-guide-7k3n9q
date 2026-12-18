@@ -1,0 +1,32 @@
+name: Publish temporary guide
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 2 18 1 *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: mail-guide
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - name: Prepare current publication
+        env:
+          GUIDE: ${{ secrets.MAIL_GUIDE }}
+        run: |
+          mkdir public
+          if [ "$(date -u +%s)" -ge "$(date -u -d '2027-01-18 02:40 UTC' +%s)" ]; then
+            echo '<!doctype html><meta charset="utf-8"><title>公開終了</title>公開期間は終了しました。' > public/index.html
+          else
+            test -n "$GUIDE"
+            printf '%s' "$GUIDE" | base64 -d | gzip -d > public/index.html
+            test -s public/index.html
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
